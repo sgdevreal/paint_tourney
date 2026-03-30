@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Chromatic — Paint Color Tournament</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1714;
+    --paper: #f5f0ea;
+    --cream: #ede8e0;
+    --warm-gray: #9e9790;
+    --accent: #c8a96e;
+    --accent-dark: #a6863d;
+    --surface: #ffffff;
+    --border: #d8d0c5;
+    --danger: #b85450;
+    --success: #5a7a5c;
+    --radius: 3px;
+    --shadow: 0 2px 16px rgba(26,23,20,0.08);
+    --shadow-lg: 0 8px 40px rgba(26,23,20,0.14);
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  [data-theme="dark"] {
+    --ink: #f0ebe3;
+    --paper: #1a1714;
+    --cream: #252118;
+    --warm-gray: #7a7570;
+    --surface: #2a2520;
+    --border: #3a3530;
+    --shadow: 0 2px 16px rgba(0,0,0,0.3);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-body);
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .app-header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--paper);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: background 0.3s;
+  }
+  .app-logo {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .app-logo span { color: var(--accent); font-style: italic; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .icon-btn {
+    background: none; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 7px 10px;
+    cursor: pointer; color: var(--ink); font-size: 1rem;
+    transition: all 0.2s; line-height: 1;
+  }
+  .icon-btn:hover { background: var(--cream); border-color: var(--warm-gray); }
+
+  /* SCREENS */
+  .screen { display: none; min-height: calc(100vh - 57px); padding: 0 0 80px; }
+  .screen.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* HOME SCREEN */
+  .home-hero {
+    padding: 40px 24px 32px;
+    text-align: center;
+  }
+  .home-hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 8vw, 3rem);
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+  .home-hero h1 em { font-style: italic; color: var(--accent); }
+  .home-hero p {
+    color: var(--warm-gray);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    max-width: 320px;
+    margin: 0 auto 28px;
+  }
+  .color-strip {
+    display: flex; height: 40px; border-radius: var(--radius);
+    overflow: hidden; margin: 0 auto 32px; max-width: 380px;
+    box-shadow: var(--shadow);
+  }
+  .color-strip div { flex: 1; }
+
+  /* PROFILE SECTION */
+  .profile-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 0 20px 20px;
+    box-shadow: var(--shadow);
+  }
+  .profile-card h3 { font-family: var(--font-display); font-size: 1.1rem; margin-bottom: 14px; }
+  .profile-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .profile-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--cream);
+    border-radius: var(--radius);
+    border: 2px solid transparent;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .profile-item.active-profile { border-color: var(--accent); background: var(--paper); }
+  .profile-item-info { display: flex; flex-direction: column; }
+  .profile-item-name { font-weight: 500; font-size: 0.9rem; }
+  .profile-item-stats { font-size: 0.75rem; color: var(--warm-gray); margin-top: 2px; }
+  .profile-item-actions { display: flex; gap: 6px; }
+  .mini-btn {
+    background: none; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 4px 8px;
+    cursor: pointer; font-size: 0.75rem; color: var(--warm-gray);
+    transition: all 0.15s;
+  }
+  .mini-btn:hover { color: var(--ink); border-color: var(--warm-gray); }
+  .mini-btn.danger:hover { color: var(--danger); border-color: var(--danger); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 28px; border-radius: var(--radius);
+    font-family: var(--font-body); font-size: 0.9rem; font-weight: 500;
+    cursor: pointer; border: none; transition: all 0.2s;
+    letter-spacing: 0.02em; text-transform: uppercase;
+    width: 100%;
+  }
+  .btn-primary {
+    background: var(--ink); color: var(--paper);
+    box-shadow: var(--shadow);
+  }
+  .btn-primary:hover { background: var(--accent-dark); transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-outline {
+    background: transparent; color: var(--ink);
+    border: 1.5px solid var(--border);
+  }
+  .btn-outline:hover { border-color: var(--ink); background: var(--cream); }
+  .btn-accent {
+    background: var(--accent); color: var(--paper);
+  }
+  .btn-accent:hover { background: var(--accent-dark); }
+  .btn-wrap { padding: 0 20px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* TOURNAMENT SCREEN */
+  .tournament-header {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .round-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  .tournament-title {
+    font-family: var(--font-display);
+    font-size: 1.4rem; line-height: 1.2;
+  }
+  .match-counter {
+    font-size: 0.8rem; color: var(--warm-gray);
+    font-family: var(--font-mono);
+  }
+  .progress-bar {
+    height: 3px; background: var(--cream);
+    margin: 0;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent);
+    transition: width 0.4s ease;
+  }
+
+  /* MATCH DISPLAY */
+  .match-area {
+    padding: 24px 20px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .vs-divider {
+    display: flex; align-items: center; gap: 12px;
+    text-align: center;
+  }
+  .vs-divider::before, .vs-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .vs-text {
+    font-family: var(--font-display);
+    font-style: italic; color: var(--warm-gray);
+    font-size: 0.9rem;
+  }
+  .color-choice {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden; cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--shadow);
+    position: relative;
+    -webkit-user-select: none; user-select: none;
+  }
+  .color-choice:hover { border-color: var(--accent); box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .color-choice:active { transform: scale(0.98); }
+  .color-swatch {
+    height: 180px; width: 100%;
+    position: relative;
+  }
+  .color-swatch::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, transparent 60%, rgba(0,0,0,0.15));
+  }
+  .choose-badge {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(255,255,255,0.9);
+    color: var(--ink); font-size: 0.7rem;
+    font-family: var(--font-mono); font-weight: 400;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 20px;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .color-choice:hover .choose-badge { opacity: 1; }
+  .color-info {
+    padding: 14px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .color-name {
+    font-family: var(--font-display);
+    font-size: 1.05rem; line-height: 1.2;
+  }
+  .color-hex {
+    font-family: var(--font-mono);
+    font-size: 0.72rem; color: var(--warm-gray);
+    letter-spacing: 0.05em;
+  }
+  .tap-hint {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--warm-gray);
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    padding: 0 20px 10px;
+  }
+
+  /* WINNER ANNOUNCEMENT */
+  .winner-card {
+    padding: 32px 24px;
+    text-align: center;
+  }
+  .winner-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .winner-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 6vw, 2.4rem);
+    line-height: 1.1; margin-bottom: 24px;
+  }
+  .winner-swatch {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.2), 0 0 0 6px var(--paper), 0 0 0 8px var(--border);
+  }
+  .winner-name {
+    font-family: var(--font-display);
+    font-size: 1.6rem; font-style: italic;
+    margin-bottom: 4px;
+  }
+  .winner-hex {
+    font-family: var(--font-mono);
+    font-size: 0.8rem; color: var(--warm-gray);
+    margin-bottom: 28px;
+  }
+  .results-scroll { padding: 0 20px; }
+  .results-title {
+    font-family: var(--font-display);
+    font-size: 1.1rem; margin-bottom: 14px;
+    padding-top: 4px;
+  }
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-bottom: 20px;
+  }
+  .result-swatch-item { text-align: center; cursor: default; }
+  .result-swatch {
+    aspect-ratio: 1; border-radius: var(--radius);
+    margin-bottom: 4px; position: relative;
+    box-shadow: var(--shadow);
+  }
+  .result-rank {
+    position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+    background: rgba(255,255,255,0.92);
+    font-family: var(--font-mono);
+    font-size: 0.6rem; padding: 2px 6px; border-radius: 10px;
+    white-space: nowrap; color: var(--ink);
+  }
+  .result-swatch-name {
+    font-size: 0.65rem; color: var(--warm-gray);
+    line-height: 1.2; font-family: var(--font-mono);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* RANKINGS SCREEN */
+  .screen-header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .screen-header h2 { font-family: var(--font-display); font-size: 1.6rem; }
+  .screen-header p { color: var(--warm-gray); font-size: 0.85rem; margin-top: 4px; }
+  .rankings-list { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .ranking-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+  .ranking-pos {
+    font-family: var(--font-mono);
+    font-size: 0.75rem; color: var(--warm-gray);
+    min-width: 24px; text-align: right;
+  }
+  .ranking-swatch {
+    width: 44px; height: 44px; border-radius: var(--radius);
+    flex-shrink: 0; box-shadow: var(--shadow);
+  }
+  .ranking-info { flex: 1; }
+  .ranking-name { font-family: var(--font-display); font-size: 0.95rem; }
+  .ranking-sub { font-family: var(--font-mono); font-size: 0.7rem; color: var(--warm-gray); margin-top: 2px; }
+  .ranking-score {
+    font-family: var(--font-display);
+    font-size: 1.2rem; font-style: italic;
+    color: var(--accent);
+  }
+  .score-bar-wrap { height: 3px; background: var(--cream); border-radius: 2px; margin-top: 6px; }
+  .score-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.6s ease; }
+  .medal-1 { color: #c8a02a; }
+  .medal-2 { color: #9ca0a0; }
+  .medal-3 { color: #b07040; }
+
+  /* BRACKET SCREEN */
+  .bracket-scroll { padding: 16px 20px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .bracket-container { min-width: 680px; }
+  .bracket-rounds { display: flex; gap: 0; }
+  .bracket-round { display: flex; flex-direction: column; flex: 1; }
+  .bracket-round-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--warm-gray);
+    text-align: center; padding: 8px 4px 12px;
+  }
+  .bracket-matches { display: flex; flex-direction: column; justify-content: space-around; flex: 1; }
+  .bracket-match {
+    display: flex; flex-direction: column; gap: 2px;
+    margin: 4px 2px; position: relative;
+  }
+  .bracket-entry {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font-size: 0.68rem; font-family: var(--font-mono);
+    transition: all 0.2s;
+    overflow: hidden;
+  }
+  .bracket-entry.winner { border-color: var(--accent); background: var(--cream); font-weight: 500; }
+  .bracket-entry.eliminated { opacity: 0.45; }
+  .bracket-dot { width: 10px; height: 10px; border-radius: 1px; flex-shrink: 0; }
+  .bracket-entry-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* HISTORY SCREEN */
+  .history-list { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .history-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden; box-shadow: var(--shadow);
+  }
+  .history-header {
+    padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-date { font-family: var(--font-mono); font-size: 0.72rem; color: var(--warm-gray); }
+  .history-winner-info { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+  .history-swatch { width: 40px; height: 40px; border-radius: var(--radius); flex-shrink: 0; }
+  .history-winner-name { font-family: var(--font-display); font-size: 1rem; }
+  .history-winner-hex { font-family: var(--font-mono); font-size: 0.7rem; color: var(--warm-gray); }
+  .history-strip { display: flex; height: 20px; }
+  .history-strip div { flex: 1; }
+
+  /* NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--paper);
+    border-top: 1px solid var(--border);
+    display: flex; z-index: 100;
+    transition: background 0.3s;
+  }
+  .nav-btn {
+    flex: 1; background: none; border: none;
+    padding: 10px 4px 12px; cursor: pointer;
+    color: var(--warm-gray); transition: color 0.2s;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .nav-btn .nav-icon { font-size: 1.3rem; }
+  .nav-btn.active { color: var(--accent); }
+
+  /* MODALS */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0;
+    background: rgba(26,23,20,0.6); z-index: 200;
+    backdrop-filter: blur(2px);
+    align-items: flex-end;
+  }
+  .modal-backdrop.open { display: flex; animation: fadeIn 0.2s; }
+  .modal {
+    background: var(--paper);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 24px 20px 40px;
+    width: 100%;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal h3 { font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 16px; }
+  .modal-close {
+    float: right; background: none; border: none;
+    font-size: 1.2rem; cursor: pointer; color: var(--warm-gray);
+    padding: 0; line-height: 1;
+  }
+  .input-field {
+    width: 100%; padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-family: var(--font-body);
+    font-size: 0.95rem; color: var(--ink);
+    outline: none; transition: border-color 0.2s;
+    margin-bottom: 12px;
+  }
+  .input-field:focus { border-color: var(--accent); }
+  .modal-btns { display: flex; gap: 10px; margin-top: 4px; }
+  .modal-btns .btn { flex: 1; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--paper);
+    padding: 10px 20px; border-radius: 20px;
+    font-size: 0.85rem; font-family: var(--font-body);
+    opacity: 0; transition: all 0.3s; pointer-events: none;
+    white-space: nowrap; z-index: 300;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center; padding: 60px 24px;
+    color: var(--warm-gray);
+  }
+  .empty-state .big-icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.5; }
+  .empty-state p { font-size: 0.9rem; line-height: 1.6; }
+
+  /* SELECTION ANIMATION */
+  @keyframes choiceFlash {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+  .color-choice.selected { animation: choiceFlash 0.3s ease; border-color: var(--accent); }
+
+  /* CONFETTI */
+  .confetti-piece {
+    position: fixed; top: -10px;
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    animation: confettiFall linear forwards;
+    pointer-events: none; z-index: 400;
+  }
+  @keyframes confettiFall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* UTILS */
+  .divider { height: 1px; background: var(--border); margin: 4px 0; }
+  .flex-row { display: flex; gap: 10px; }
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--warm-gray);
+    padding: 8px 20px 6px;
+  }
+  .info-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--cream); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 10px;
+    font-family: var(--font-mono); font-size: 0.7rem; color: var(--warm-gray);
+  }
+  .info-chip .dot { width: 8px; height: 8px; border-radius: 1px; }
+
+  @media (min-width: 480px) {
+    .match-area { flex-direction: row; }
+    .match-area .vs-divider { flex-direction: column; gap: 0; }
+    .match-area .vs-divider::before, .match-area .vs-divider::after {
+      width: 1px; height: 1px; flex: 1;
+    }
+    .color-choice { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="app-logo">Chrom<span>atic</span></div>
+  <div class="header-actions">
+    <button class="icon-btn" id="themeToggle" title="Toggle theme">☽</button>
+    <button class="icon-btn" id="profileBtn" title="Profiles">👤</button>
+  </div>
+</header>
+
+<!-- SCREENS -->
+<div id="screen-home" class="screen active">
+  <div class="home-hero">
+    <h1>Find Your<br><em>Perfect</em> Colour</h1>
+    <p>A tournament-style tool to help you discover which paint colours truly speak to you.</p>
+    <div class="color-strip" id="heroStrip"></div>
+  </div>
+
+  <div class="profile-card" id="currentProfileCard">
+    <h3>Current Profile</h3>
+    <div id="profileDisplay"></div>
+  </div>
+
+  <div class="btn-wrap">
+    <button class="btn btn-primary" id="startTournamentBtn">▶ Start New Tournament</button>
+    <button class="btn btn-outline" id="continueTournamentBtn" style="display:none">↩ Continue Tournament</button>
+  </div>
+
+  <div style="padding: 20px 20px 0;">
+    <p class="section-label">How it works</p>
+    <div style="display:flex; flex-direction:column; gap:8px; padding: 0;">
+      <div class="ranking-item">
+        <div style="font-size:1.3rem">🎲</div>
+        <div class="ranking-info">
+          <div class="ranking-name" style="font-size:0.9rem">32 colours, randomly selected</div>
+          <div class="ranking-sub">From 1000+ real paint shades</div>
+        </div>
+      </div>
+      <div class="ranking-item">
+        <div style="font-size:1.3rem">⚔️</div>
+        <div class="ranking-info">
+          <div class="ranking-name" style="font-size:0.9rem">Head-to-head matchups</div>
+          <div class="ranking-sub">5 rounds, 31 choices total</div>
+        </div>
+      </div>
+      <div class="ranking-item">
+        <div style="font-size:1.3rem">📈</div>
+        <div class="ranking-info">
+          <div class="ranking-name" style="font-size:0.9rem">Your taste, refined over time</div>
+          <div class="ranking-sub">Scores persist across tournaments</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="screen-tournament" class="screen">
+  <div class="tournament-header">
+    <div class="round-label" id="roundLabel"></div>
+    <div class="tournament-title" id="tournamentTitle"></div>
+    <div class="match-counter" id="matchCounter"></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="match-area" id="matchArea">
+    <div class="color-choice" id="colorA" onclick="selectColor('A')">
+      <div class="color-swatch" id="swatchA">
+        <span class="choose-badge">Choose</span>
+      </div>
+      <div class="color-info">
+        <div>
+          <div class="color-name" id="nameA"></div>
+          <div class="color-hex" id="hexA"></div>
+        </div>
+      </div>
+    </div>
+    <div class="vs-divider"><span class="vs-text">or</span></div>
+    <div class="color-choice" id="colorB" onclick="selectColor('B')">
+      <div class="color-swatch" id="swatchB">
+        <span class="choose-badge">Choose</span>
+      </div>
+      <div class="color-info">
+        <div>
+          <div class="color-name" id="nameB"></div>
+          <div class="color-hex" id="hexB"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="tap-hint">Tap the colour you prefer</p>
+</div>
+
+<div id="screen-winner" class="screen">
+  <div class="winner-card">
+    <div class="winner-label">🏆 Tournament Winner</div>
+    <div class="winner-title">Your Colour<br>Champion</div>
+    <div class="winner-swatch" id="winnerSwatch"></div>
+    <div class="winner-name" id="winnerName"></div>
+    <div class="winner-hex" id="winnerHex"></div>
+    <div class="btn-wrap">
+      <button class="btn btn-primary" id="newTournamentBtn">New Tournament</button>
+      <button class="btn btn-outline" id="viewRankingsBtn">View All Rankings</button>
+    </div>
+  </div>
+  <div class="results-scroll">
+    <div class="results-title">This Tournament's Results</div>
+    <div class="results-grid" id="resultsGrid"></div>
+  </div>
+</div>
+
+<div id="screen-rankings" class="screen">
+  <div class="screen-header">
+    <h2>Colour Rankings</h2>
+    <p id="rankingsSubtitle">Your favourites, scored across all tournaments</p>
+  </div>
+  <div id="rankingsList" class="rankings-list"></div>
+  <div class="btn-wrap" style="padding-top:4px;">
+    <button class="btn btn-outline" id="resetRankingsBtn" style="color:var(--danger);border-color:var(--danger)">Reset All Rankings</button>
+  </div>
+</div>
+
+<div id="screen-bracket" class="screen">
+  <div class="screen-header">
+    <h2>Tournament Bracket</h2>
+    <p>Scroll horizontally to view all rounds</p>
+  </div>
+  <div class="bracket-scroll">
+    <div class="bracket-container" id="bracketContainer"></div>
+  </div>
+</div>
+
+<div id="screen-history" class="screen">
+  <div class="screen-header">
+    <h2>History</h2>
+    <p id="historySubtitle"></p>
+  </div>
+  <div id="historyList" class="history-list"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-screen="home" onclick="showScreen('home', this)">
+    <span class="nav-icon">⌂</span>Home
+  </button>
+  <button class="nav-btn" data-screen="tournament" onclick="showScreen('tournament', this)" id="navTournament">
+    <span class="nav-icon">⚔</span>Play
+  </button>
+  <button class="nav-btn" data-screen="rankings" onclick="showScreen('rankings', this)">
+    <span class="nav-icon">★</span>Rankings
+  </button>
+  <button class="nav-btn" data-screen="bracket" onclick="showScreen('bracket', this)">
+    <span class="nav-icon">◫</span>Bracket
+  </button>
+  <button class="nav-btn" data-screen="history" onclick="showScreen('history', this)">
+    <span class="nav-icon">◷</span>History
+  </button>
+</nav>
+
+<!-- PROFILE MODAL -->
+<div class="modal-backdrop" id="profileModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('profileModal')">✕</button>
+    <h3>Profiles</h3>
+    <div id="modalProfileList" class="profile-list"></div>
+    <div class="divider" style="margin:12px 0;"></div>
+    <input class="input-field" id="newProfileName" placeholder="New profile name…">
+    <div class="modal-btns">
+      <button class="btn btn-primary" onclick="createProfile()">Create Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- RENAME MODAL -->
+<div class="modal-backdrop" id="renameModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('renameModal')">✕</button>
+    <h3>Rename Profile</h3>
+    <input class="input-field" id="renameInput" placeholder="New name…">
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeModal('renameModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmRename()">Rename</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// COLOUR DATA — 1000+ paint-inspired colours
+// ============================================================
+const COLORS = [
+  // Whites & Off-Whites
+  {name:"Chalk White",hex:"#F5F0E8"},{name:"Linen",hex:"#FAF0E6"},{name:"Old Lace",hex:"#FDF5E6"},
+  {name:"Antique White",hex:"#FAEBD7"},{name:"Ivory",hex:"#FFFFF0"},{name:"Floral White",hex:"#FFFAF0"},
+  {name:"Ghost White",hex:"#F8F8FF"},{name:"Snow",hex:"#FFFAFA"},{name:"Seashell",hex:"#FFF5EE"},
+  {name:"Cornsilk",hex:"#FFF8DC"},{name:"Cream",hex:"#FFFDD0"},{name:"Eggshell",hex:"#F0EAD6"},
+  {name:"Bone",hex:"#E3DAC9"},{name:"Pearl",hex:"#EAE0C8"},{name:"Parchment",hex:"#F1E9D2"},
+  {name:"Alabaster",hex:"#F2F0EB"},{name:"Porcelain",hex:"#EEE9E0"},{name:"Calico",hex:"#E8DCC8"},
+  {name:"Gardenia",hex:"#F8F4EB"},{name:"Swiss Coffee",hex:"#F0EBE1"},
+  // Beiges & Tans
+  {name:"Warm Sand",hex:"#DDD0B3"},{name:"Desert Sand",hex:"#EDC9AF"},{name:"Khaki",hex:"#C3B091"},
+  {name:"Burlywood",hex:"#DEB887"},{name:"Tan",hex:"#D2B48C"},{name:"Wheat",hex:"#F5DEB3"},
+  {name:"Moccasin",hex:"#FFE4B5"},{name:"Navajo White",hex:"#FFDEAD"},{name:"Bisque",hex:"#FFE4C4"},
+  {name:"Pale Goldenrod",hex:"#EEE8AA"},{name:"Blanched Almond",hex:"#FFEBCD"},
+  {name:"Papyrus",hex:"#E8D8B4"},{name:"Hemp",hex:"#907B6F"},{name:"Sandstone",hex:"#C2B280"},
+  {name:"Dune",hex:"#B8A88A"},{name:"Latte",hex:"#C9A96E"},{name:"Raffia",hex:"#D4B896"},
+  {name:"Sisal",hex:"#CFC0A8"},{name:"Natural",hex:"#D9C9A8"},{name:"Straw",hex:"#E4D191"},
+  // Browns & Earths
+  {name:"Terracotta",hex:"#C1714A"},{name:"Burnt Sienna",hex:"#E97451"},{name:"Saddle Brown",hex:"#8B4513"},
+  {name:"Chocolate",hex:"#7B3F00"},{name:"Brown",hex:"#964B00"},{name:"Peru",hex:"#CD853F"},
+  {name:"Sandy Brown",hex:"#F4A460"},{name:"Raw Umber",hex:"#826644"},{name:"Burnt Umber",hex:"#8A3324"},
+  {name:"Sepia",hex:"#704214"},{name:"Umber",hex:"#635147"},{name:"Russet",hex:"#80461B"},
+  {name:"Tawny",hex:"#CD5700"},{name:"Walnut",hex:"#5C4033"},{name:"Mahogany",hex:"#C04000"},
+  {name:"Ochre",hex:"#CC7722"},{name:"Raw Sienna",hex:"#D68A59"},{name:"Caramel",hex:"#C68642"},
+  {name:"Cognac",hex:"#9A463D"},{name:"Rustic Red",hex:"#8B1A1A"},{name:"Earth",hex:"#A0522D"},
+  {name:"Clay",hex:"#9B6B4B"},{name:"Bark",hex:"#7D5A3C"},{name:"Driftwood",hex:"#AF8150"},
+  {name:"Hazelnut",hex:"#9C7248"},{name:"Pecan",hex:"#9A6B4B"},{name:"Tobacco",hex:"#736357"},
+  {name:"Teak",hex:"#6B4C33"},{name:"Cork",hex:"#A07850"},{name:"Café",hex:"#6F4E37"},
+  // Grays
+  {name:"Gainsboro",hex:"#DCDCDC"},{name:"Light Gray",hex:"#D3D3D3"},{name:"Silver",hex:"#C0C0C0"},
+  {name:"Dark Gray",hex:"#A9A9A9"},{name:"Gray",hex:"#808080"},{name:"Dim Gray",hex:"#696969"},
+  {name:"Slate Gray",hex:"#708090"},{name:"Light Slate Gray",hex:"#778899"},
+  {name:"Charcoal",hex:"#36454F"},{name:"Anchor",hex:"#4A4A4A"},{name:"Iron",hex:"#545454"},
+  {name:"Steel",hex:"#71797E"},{name:"Pewter",hex:"#8C8C8C"},{name:"Smoke",hex:"#738276"},
+  {name:"Ash",hex:"#B2BEB5"},{name:"Dove",hex:"#D0CBC5"},{name:"Stone",hex:"#928E85"},
+  {name:"Flint",hex:"#6A6A6A"},{name:"Pebble",hex:"#A09080"},{name:"Gravel",hex:"#787870"},
+  {name:"Cement",hex:"#8F8B83"},{name:"Concrete",hex:"#7B7C7D"},{name:"Haze",hex:"#C5C6C7"},
+  {name:"Mist",hex:"#D0D0CC"},{name:"Fog",hex:"#B4B4B0"},{name:"Overcast",hex:"#9EA0A0"},
+  {name:"Zinc",hex:"#5C6166"},{name:"Nickel",hex:"#727472"},{name:"Chrome",hex:"#C4C4C4"},
+  {name:"Graphite",hex:"#474A51"},{name:"Slate",hex:"#5F6B72"},
+  // Blacks
+  {name:"Jet Black",hex:"#0A0A0A"},{name:"Raven",hex:"#1A1A1A"},{name:"Noir",hex:"#0D0D0D"},
+  {name:"Pitch",hex:"#1C1C1C"},{name:"Onyx",hex:"#353839"},{name:"Ebony",hex:"#555D50"},
+  {name:"Obsidian",hex:"#1B1B1B"},{name:"Licorice",hex:"#1A1110"},{name:"Ink",hex:"#1F1F1F"},
+  {name:"Midnight",hex:"#2C2C54"},{name:"Void",hex:"#141414"},
+  // Reds
+  {name:"Red",hex:"#FF0000"},{name:"Crimson",hex:"#DC143C"},{name:"Firebrick",hex:"#B22222"},
+  {name:"Dark Red",hex:"#8B0000"},{name:"Scarlet",hex:"#FF2400"},{name:"Vermilion",hex:"#E34234"},
+  {name:"Ruby",hex:"#9B111E"},{name:"Cherry",hex:"#DE3163"},{name:"Carmine",hex:"#960018"},
+  {name:"Burgundy",hex:"#800020"},{name:"Maroon",hex:"#800000"},{name:"Oxblood",hex:"#4A0000"},
+  {name:"Raspberry",hex:"#E30B5D"},{name:"Cranberry",hex:"#9C0040"},{name:"Claret",hex:"#7F1734"},
+  {name:"Venetian Red",hex:"#C80815"},{name:"Alizarin",hex:"#E32636"},{name:"Cadmium Red",hex:"#E30022"},
+  {name:"Persian Red",hex:"#CC3333"},{name:"Indian Red",hex:"#CD5C5C"},{name:"Brick Red",hex:"#CB4154"},
+  {name:"Tomato",hex:"#FF6347"},{name:"Coral Red",hex:"#FF4040"},{name:"Poppy",hex:"#E8101A"},
+  {name:"Rose Madder",hex:"#E32636"},{name:"Redwood",hex:"#A45A52"},{name:"Tuscan Red",hex:"#7C4848"},
+  // Pinks
+  {name:"Pink",hex:"#FFC0CB"},{name:"Light Pink",hex:"#FFB6C1"},{name:"Hot Pink",hex:"#FF69B4"},
+  {name:"Deep Pink",hex:"#FF1493"},{name:"Pale Pink",hex:"#FADADD"},{name:"Rose",hex:"#FF007F"},
+  {name:"Blush",hex:"#DE5D83"},{name:"Flamingo",hex:"#FC8EAC"},{name:"Petal",hex:"#FFB3BA"},
+  {name:"Ballet",hex:"#F0A0B0"},{name:"Dusty Rose",hex:"#DCAE96"},{name:"Antique Rose",hex:"#C08080"},
+  {name:"Cameo Rose",hex:"#E8ADAA"},{name:"Bubblegum",hex:"#FE86A4"},{name:"Candy Pink",hex:"#E4717A"},
+  {name:"Blush Pink",hex:"#FFB7C5"},{name:"Rose Gold",hex:"#B76E79"},{name:"Old Rose",hex:"#C08081"},
+  {name:"Carnation",hex:"#FF6FAF"},{name:"Peach Pink",hex:"#F98B88"},
+  // Oranges
+  {name:"Orange",hex:"#FF7F00"},{name:"Dark Orange",hex:"#FF8C00"},{name:"Pumpkin",hex:"#FF7518"},
+  {name:"Tangerine",hex:"#F28500"},{name:"Mandarin",hex:"#E87722"},{name:"Peach",hex:"#FFCBA4"},
+  {name:"Apricot",hex:"#FBCEB1"},{name:"Salmon",hex:"#FA8072"},{name:"Coral",hex:"#FF6B4A"},
+  {name:"Melon",hex:"#FDBCB4"},{name:"Papaya",hex:"#FFEFD5"},{name:"Cantaloupe",hex:"#FFA07A"},
+  {name:"Rust",hex:"#B7410E"},{name:"Amber",hex:"#FFBF00"},{name:"Copper",hex:"#B87333"},
+  {name:"Bronze",hex:"#CD7F32"},{name:"Burnt Orange",hex:"#CC5500"},{name:"Marmalade",hex:"#D04B04"},
+  {name:"Terra Cotta",hex:"#E2725B"},{name:"Cinnamon",hex:"#D2691E"},{name:"Cayenne",hex:"#E44A16"},
+  {name:"Mango",hex:"#FDBE02"},{name:"Nectarine",hex:"#FF9940"},
+  // Yellows
+  {name:"Yellow",hex:"#FFFF00"},{name:"Gold",hex:"#FFD700"},{name:"Lemon",hex:"#FFF44F"},
+  {name:"Canary",hex:"#FFEF00"},{name:"Butter",hex:"#FFFAA0"},{name:"Daffodil",hex:"#FFFF31"},
+  {name:"Sunflower",hex:"#DAA520"},{name:"Goldenrod",hex:"#DAA520"},{name:"Maize",hex:"#FBEC5D"},
+  {name:"Saffron",hex:"#F4C430"},{name:"Mustard",hex:"#FFDB58"},{name:"Dijon",hex:"#C49A00"},
+  {name:"Honey",hex:"#E5AC00"},{name:"Straw Yellow",hex:"#E4D96F"},{name:"Citron",hex:"#9FA91F"},
+  {name:"Chartreuse Yellow",hex:"#DFFF00"},{name:"Jasmine",hex:"#F8DE7E"},{name:"Aureolin",hex:"#FDEE00"},
+  {name:"Banana",hex:"#FAE7B5"},{name:"Vanilla",hex:"#F3E5AB"},{name:"Cream Yellow",hex:"#FFFDD0"},
+  // Greens
+  {name:"Green",hex:"#008000"},{name:"Lime",hex:"#00FF00"},{name:"Forest Green",hex:"#228B22"},
+  {name:"Dark Green",hex:"#006400"},{name:"Sea Green",hex:"#2E8B57"},{name:"Olive",hex:"#808000"},
+  {name:"Olive Drab",hex:"#6B8E23"},{name:"Spring Green",hex:"#00FF7F"},
+  {name:"Medium Spring Green",hex:"#00FA9A"},{name:"Pale Green",hex:"#98FB98"},
+  {name:"Light Green",hex:"#90EE90"},{name:"Chartreuse",hex:"#7FFF00"},
+  {name:"Lawn Green",hex:"#7CFC00"},{name:"Sage",hex:"#B2AC88"},{name:"Sage Green",hex:"#8A9A5B"},
+  {name:"Artichoke",hex:"#8F9779"},{name:"Fern",hex:"#4F7942"},{name:"Moss",hex:"#8A9A5B"},
+  {name:"Hunter Green",hex:"#355E3B"},{name:"Bottle Green",hex:"#006A4E"},{name:"Emerald",hex:"#50C878"},
+  {name:"Jade",hex:"#00A86B"},{name:"Malachite",hex:"#0BDA51"},{name:"Mint",hex:"#98FF98"},
+  {name:"Spearmint",hex:"#A8E4A0"},{name:"Pistachio",hex:"#93C572"},{name:"Apple Green",hex:"#8DB600"},
+  {name:"Avocado",hex:"#568203"},{name:"Pear",hex:"#D1E231"},{name:"Grass",hex:"#5C8A00"},
+  {name:"Leaf",hex:"#71A846"},{name:"Willow",hex:"#A4C639"},{name:"Laurel",hex:"#A9BA9D"},
+  {name:"Celadon",hex:"#ACE1AF"},{name:"Eucalyptus",hex:"#44D7A8"},{name:"Teal Green",hex:"#006D5B"},
+  {name:"Viridian",hex:"#40826D"},{name:"Verdigris",hex:"#43B3AE"},{name:"Feldgrau",hex:"#4D5D53"},
+  {name:"Hooker's Green",hex:"#49796B"},{name:"Lincoln Green",hex:"#195905"},
+  // Teals & Cyan
+  {name:"Teal",hex:"#008080"},{name:"Cyan",hex:"#00FFFF"},{name:"Dark Cyan",hex:"#008B8B"},
+  {name:"Light Cyan",hex:"#E0FFFF"},{name:"Aqua",hex:"#00FFFF"},{name:"Aquamarine",hex:"#7FFFD4"},
+  {name:"Turquoise",hex:"#40E0D0"},{name:"Medium Turquoise",hex:"#48D1CC"},
+  {name:"Dark Turquoise",hex:"#00CED1"},{name:"Pale Turquoise",hex:"#AFEEEE"},
+  {name:"Cadet Blue",hex:"#5F9EA0"},{name:"Powder Blue",hex:"#B0E0E6"},
+  {name:"Steel Blue",hex:"#4682B4"},{name:"Light Steel Blue",hex:"#B0C4DE"},
+  {name:"Seafoam",hex:"#93E9BE"},{name:"Pool",hex:"#2B8FAD"},{name:"Lagoon",hex:"#006994"},
+  {name:"Cerulean",hex:"#007BA7"},{name:"Cerulean Blue",hex:"#2A52BE"},{name:"Robin Egg",hex:"#00CCCD"},
+  {name:"Duck Egg",hex:"#C4E0E5"},{name:"Opal",hex:"#A8C3BC"},
+  // Blues
+  {name:"Blue",hex:"#0000FF"},{name:"Dark Blue",hex:"#00008B"},{name:"Medium Blue",hex:"#0000CD"},
+  {name:"Royal Blue",hex:"#4169E1"},{name:"Cobalt Blue",hex:"#0047AB"},{name:"Navy",hex:"#000080"},
+  {name:"Midnight Blue",hex:"#191970"},{name:"Prussian Blue",hex:"#003153"},
+  {name:"Oxford Blue",hex:"#002147"},{name:"Yale Blue",hex:"#0F4D92"},
+  {name:"Sapphire",hex:"#0F52BA"},{name:"Ultramarine",hex:"#3F00FF"},
+  {name:"Indigo",hex:"#4B0082"},{name:"Denim",hex:"#1560BD"},{name:"Lapis",hex:"#26619C"},
+  {name:"French Blue",hex:"#0072BB"},{name:"Bleu de France",hex:"#318CE7"},
+  {name:"Cornflower Blue",hex:"#6495ED"},{name:"Sky Blue",hex:"#87CEEB"},
+  {name:"Light Sky Blue",hex:"#87CEFA"},{name:"Deep Sky Blue",hex:"#00BFFF"},
+  {name:"Dodger Blue",hex:"#1E90FF"},{name:"Air Force Blue",hex:"#5D8AA8"},
+  {name:"Glaucous",hex:"#6082B6"},{name:"Slate Blue",hex:"#6A5ACD"},
+  {name:"Medium Slate Blue",hex:"#7B68EE"},{name:"Periwinkle",hex:"#CCCCFF"},
+  {name:"Powder Blue",hex:"#B0E0E6"},{name:"Alice Blue",hex:"#F0F8FF"},
+  {name:"Columbia Blue",hex:"#B9D9EB"},{name:"Celestial Blue",hex:"#4997D0"},
+  {name:"Delft Blue",hex:"#2D4A8A"},{name:"Egyptian Blue",hex:"#1034A6"},
+  {name:"Klein Blue",hex:"#002FA7"},{name:"Majorelle Blue",hex:"#6050DC"},
+  {name:"Phthalo Blue",hex:"#000F89"},{name:"Electric Blue",hex:"#7DF9FF"},
+  // Purples & Violets
+  {name:"Purple",hex:"#800080"},{name:"Dark Purple",hex:"#301934"},{name:"Medium Purple",hex:"#9370DB"},
+  {name:"Violet",hex:"#EE82EE"},{name:"Dark Violet",hex:"#9400D3"},{name:"Blue Violet",hex:"#8A2BE2"},
+  {name:"Medium Orchid",hex:"#BA55D3"},{name:"Orchid",hex:"#DA70D6"},
+  {name:"Plum",hex:"#DDA0DD"},{name:"Thistle",hex:"#D8BFD8"},{name:"Lavender",hex:"#E6E6FA"},
+  {name:"Mauve",hex:"#E0B0FF"},{name:"Heliotrope",hex:"#DF73FF"},{name:"Amethyst",hex:"#9966CC"},
+  {name:"Wisteria",hex:"#C9A0DC"},{name:"Lilac",hex:"#C8A2C8"},{name:"Iris",hex:"#5A4FCF"},
+  {name:"Periwinkle Purple",hex:"#9B90C2"},{name:"Mulberry",hex:"#C54B8C"},
+  {name:"Byzantium",hex:"#702963"},{name:"Tyrian Purple",hex:"#66023C"},
+  {name:"Imperial Purple",hex:"#66023C"},{name:"Pansy",hex:"#784B84"},
+  {name:"Grape",hex:"#6F2DA8"},{name:"Eggplant",hex:"#614051"},{name:"Aubergine",hex:"#3D0C02"},
+  {name:"Raisin",hex:"#59454F"},{name:"Heather",hex:"#B69EB0"},{name:"Dusty Purple",hex:"#895B8A"},
+  {name:"Muted Violet",hex:"#8B5D8B"},{name:"Thistle Purple",hex:"#9C7AA9"},
+  // RAL-inspired
+  {name:"RAL Signal Yellow",hex:"#F4A900"},{name:"RAL Golden Yellow",hex:"#D6AE01"},
+  {name:"RAL Honey Yellow",hex:"#E7B400"},{name:"RAL Maize Yellow",hex:"#EDDA74"},
+  {name:"RAL Daffodil Yellow",hex:"#EDFF21"},{name:"RAL Curry",hex:"#9D6B30"},
+  {name:"RAL Saffron Yellow",hex:"#D4AE58"},{name:"RAL Olive Yellow",hex:"#A08C00"},
+  {name:"RAL Lime Yellow",hex:"#C9CC3A"},{name:"RAL Sun Yellow",hex:"#E9B84B"},
+  {name:"RAL Broom Yellow",hex:"#CDA323"},{name:"RAL Ochre Yellow",hex:"#C89520"},
+  {name:"RAL Luminous Yellow",hex:"#EDFF21"},{name:"RAL Zinc Yellow",hex:"#E4D056"},
+  {name:"RAL Signal Orange",hex:"#C95330"},{name:"RAL Deep Orange",hex:"#BE4E20"},
+  {name:"RAL Salmon Orange",hex:"#C05020"},{name:"RAL Pure Orange",hex:"#F44611"},
+  {name:"RAL Luminous Orange",hex:"#FF2301"},{name:"RAL Pastel Orange",hex:"#F77F00"},
+  {name:"RAL Advanced Orange",hex:"#DA6324"},{name:"RAL Signal Red",hex:"#9B111E"},
+  {name:"RAL Carmine Red",hex:"#75151E"},{name:"RAL Ruby Red",hex:"#922B2B"},
+  {name:"RAL Purple Red",hex:"#6D1D35"},{name:"RAL Wine Red",hex:"#5E2028"},
+  {name:"RAL Oxide Red",hex:"#6E2B35"},{name:"RAL Traffic Red",hex:"#CB2821"},
+  {name:"RAL Strawberry Red",hex:"#B32428"},{name:"RAL Salmon Pink",hex:"#D14152"},
+  {name:"RAL Luminous Red",hex:"#EE0005"},{name:"RAL Raspberry Red",hex:"#AF2B1E"},
+  {name:"RAL Pure Red",hex:"#CC0605"},{name:"RAL Oriental Red",hex:"#8E402A"},
+  {name:"RAL Pale Rose",hex:"#D8B4B4"},{name:"RAL Pink",hex:"#C8666C"},
+  {name:"RAL Raspberry Rose",hex:"#992B2B"},{name:"RAL Rose",hex:"#BC5E69"},
+  {name:"RAL Strawberry Rose",hex:"#D2525C"},{name:"RAL Traffic Purple",hex:"#924E7D"},
+  {name:"RAL Purple Violet",hex:"#A18594"},{name:"RAL Signal Violet",hex:"#8473A7"},
+  {name:"RAL Pastel Violet",hex:"#9B9BB4"},{name:"RAL Telemagenta",hex:"#CF3476"},
+  {name:"RAL Pearl Rose",hex:"#D09898"},{name:"RAL Rose Pink",hex:"#EBA0A0"},
+  {name:"RAL Light Pink",hex:"#F4C9C9"},{name:"RAL Traffic Blue",hex:"#2271B3"},
+  {name:"RAL Cobalt Blue",hex:"#1D334A"},{name:"RAL Ultramarine Blue",hex:"#1B2A4A"},
+  {name:"RAL Sapphire Blue",hex:"#154889"},{name:"RAL Sky Blue",hex:"#1E213D"},
+  {name:"RAL Cement Grey",hex:"#7D7F7D"},{name:"RAL Graphite Grey",hex:"#474A51"},
+  {name:"RAL Granite Grey",hex:"#B8B9A0"},{name:"RAL Mouse Grey",hex:"#898176"},
+  {name:"RAL Beige Grey",hex:"#9B9080"},{name:"RAL Khaki Grey",hex:"#8B8270"},
+  {name:"RAL Blue Grey",hex:"#6C7C84"},{name:"RAL Slate Grey",hex:"#465D65"},
+  {name:"RAL Anthracite Grey",hex:"#292C2F"},{name:"RAL Black Grey",hex:"#20201E"},
+  {name:"RAL Umbra Grey",hex:"#696661"},{name:"RAL Concrete Grey",hex:"#686C5E"},
+  {name:"RAL Pebble Grey",hex:"#9DA1AA"},{name:"RAL Cement",hex:"#7D7F7D"},
+  {name:"RAL Oyster White",hex:"#E7EBDA"},{name:"RAL Grey White",hex:"#CFD0CF"},
+  {name:"RAL Signal White",hex:"#F4F4F4"},{name:"RAL Cream White",hex:"#F6F0E7"},
+  {name:"RAL Paper White",hex:"#CDD0CB"},{name:"RAL Traffic White",hex:"#F4F8F4"},
+  {name:"RAL Pure White",hex:"#FFFFFF"},{name:"RAL Light Grey White",hex:"#E5E4DF"},
+  {name:"RAL Jet Black",hex:"#0A0A0A"},{name:"RAL Traffic Black",hex:"#1E1B1A"},
+  {name:"RAL Graphite Black",hex:"#232322"},{name:"RAL Anthracite",hex:"#2E3234"},
+  // Trimetal-inspired / premium shades
+  {name:"Nordic White",hex:"#F3F0E8"},{name:"Arctic Snow",hex:"#EFF3F8"},
+  {name:"Chalk Cliff",hex:"#E8E3D8"},{name:"Sandstorm",hex:"#D4C5A9"},
+  {name:"Moroccan Sand",hex:"#C8B89A"},{name:"Sahara",hex:"#C2A07A"},
+  {name:"Autumn Leaf",hex:"#CA7722"},{name:"Harvest Gold",hex:"#DA9100"},
+  {name:"Desert Rose",hex:"#C2735B"},{name:"Pompeian Red",hex:"#B03A2E"},
+  {name:"Roman Red",hex:"#A93226"},{name:"Herculaneum",hex:"#9B4E31"},
+  {name:"Venetian Terrace",hex:"#C0714F"},{name:"Florentine Gold",hex:"#C49A44"},
+  {name:"Siena Ochre",hex:"#BB8028"},{name:"Umbrian Earth",hex:"#7D5539"},
+  {name:"Tuscan Olive",hex:"#7A7B3A"},{name:"Provençal Lavender",hex:"#9B8EB3"},
+  {name:"French Grey",hex:"#B3AEA3"},{name:"Versailles",hex:"#C8B89A"},
+  {name:"Monet Blue",hex:"#5B8FA8"},{name:"Giverny",hex:"#618B6E"},
+  {name:"Chartres Blue",hex:"#0035AD"},{name:"Louvre Stone",hex:"#C9BE9C"},
+  {name:"Normandy Cream",hex:"#EDE7D4"},{name:"Brittany Blue",hex:"#1C7FAD"},
+  {name:"Basque Red",hex:"#A93424"},{name:"Loire Valley",hex:"#7D8F5B"},
+  {name:"Bordeaux Wine",hex:"#6C2C3A"},{name:"Cognac Leather",hex:"#9B6242"},
+  {name:"Champagne",hex:"#F7E7CE"},{name:"Magnolia",hex:"#F8F4FF"},
+  {name:"Jasmine",hex:"#F8DE7E"},{name:"Mimosa",hex:"#F5D033"},
+  {name:"Wisteria Blue",hex:"#A4A8C8"},{name:"Foxglove",hex:"#9B72B0"},
+  {name:"Lupin Blue",hex:"#5B6FA8"},{name:"Hollyhock",hex:"#C75B6A"},
+  {name:"Hydrangea",hex:"#89A0C0"},{name:"Iris Purple",hex:"#6B4FA8"},
+  {name:"Rosemary Green",hex:"#708A78"},{name:"Thyme",hex:"#5A6E50"},
+  {name:"Bay Leaf",hex:"#7A9A60"},{name:"Tarragon",hex:"#8F9A54"},
+  {name:"Fennel",hex:"#C8C860"},{name:"Saffron Spice",hex:"#D48B30"},
+  {name:"Ginger",hex:"#C07830"},{name:"Cardamom",hex:"#B8A060"},
+  {name:"Cumin",hex:"#9A7040"},{name:"Paprika",hex:"#C03028"},
+  {name:"Turmeric",hex:"#D4A017"},{name:"Clove",hex:"#7B4A30"},
+  {name:"Nutmeg",hex:"#9A6840"},{name:"Mace",hex:"#C09060"},
+  {name:"Allspice",hex:"#8A5A38"},{name:"Vanilla Bean",hex:"#D4B896"},
+  {name:"Cocoa",hex:"#7B5040"},{name:"Espresso",hex:"#4A3020"},
+  {name:"Dark Roast",hex:"#3A2818"},{name:"Mocha",hex:"#9B7060"},
+  {name:"Latte Macchiato",hex:"#C8A880"},{name:"Cappuccino",hex:"#B09070"},
+  {name:"Crème Brûlée",hex:"#E8D0A0"},{name:"Caramel Macchiato",hex:"#C07840"},
+  // Farrow & Ball inspired
+  {name:"Elephant's Breath",hex:"#CEC5BC"},{name:"Mole's Breath",hex:"#8A8178"},
+  {name:"Mouse's Back",hex:"#9C9080"},{name:"Pigeon",hex:"#B0ACA0"},
+  {name:"Porphyry Pink",hex:"#C08078"},{name:"Dead Salmon",hex:"#C8A090"},
+  {name:"Smoked Trout",hex:"#BFA898"},{name:"Setting Plaster",hex:"#E0B8A0"},
+  {name:"Pink Ground",hex:"#EFD4C8"},{name:"Cinder Rose",hex:"#C08888"},
+  {name:"Mizzle",hex:"#B0B898"},{name:"Cooking Apple Green",hex:"#9AAA80"},
+  {name:"Card Room Green",hex:"#708868"},{name:"Calke Green",hex:"#507058"},
+  {name:"Green Smoke",hex:"#809878"},{name:"Chappell Green",hex:"#A8C0A0"},
+  {name:"Pale Powder",hex:"#D8E0D8"},{name:"Borrowed Light",hex:"#D0D8E0"},
+  {name:"Skylight",hex:"#C8D8E8"},{name:"Stone Blue",hex:"#6888A0"},
+  {name:"Oval Room Blue",hex:"#8098A8"},{name:"Parma Gray",hex:"#B0C0C8"},
+  {name:"Light Blue",hex:"#C8D0D8"},{name:"Mizzle Blue",hex:"#A0B0C0"},
+  {name:"Hague Blue",hex:"#284060"},{name:"Stiffkey Blue",hex:"#485878"},
+  {name:"Inchyra Blue",hex:"#505E70"},{name:"Railings",hex:"#2C3440"},
+  {name:"Off Black",hex:"#28282C"},{name:"Pitch Black",hex:"#181C1C"},
+  {name:"Tanner's Brown",hex:"#7A5830"},{name:"London Stone",hex:"#9A9080"},
+  {name:"Hardwick White",hex:"#E8E4D8"},{name:"Dimity",hex:"#F0E8D8"},
+  {name:"Clunch",hex:"#E8E0C8"},{name:"Pointing",hex:"#F5F0E0"},
+  {name:"Strong White",hex:"#EAE8E0"},{name:"All White",hex:"#F8F8F0"},
+  {name:"James White",hex:"#F0EEE8"},{name:"Wevet",hex:"#F0EDE8"},
+  {name:"Ammonite",hex:"#D0C8C0"},{name:"Blackened",hex:"#D8D4CC"},
+  {name:"Charleston Gray",hex:"#585850"},{name:"Paving Stone",hex:"#909088"},
+  {name:"Manor House Gray",hex:"#686860"},{name:"Down Pipe",hex:"#484844"},
+  {name:"Plummett",hex:"#787068"},{name:"Worsted",hex:"#9C9080"},
+  {name:"Lamp Room Gray",hex:"#B0ACA0"},{name:"Maussane",hex:"#C8C0A8"},
+  {name:"Teresa's Green",hex:"#7A9068"},{name:"Duck Green",hex:"#607060"},
+  {name:"Saxon Green",hex:"#8A9870"},{name:"Yard",hex:"#9CAA88"},
+  {name:"Midsummer Night",hex:"#505878"},{name:"Brassica",hex:"#50405A"},
+  {name:"Pelt",hex:"#584860"},{name:"Brinjal",hex:"#583848"},
+  {name:"Cooks Blue",hex:"#7080A8"},{name:"Lulworth Blue",hex:"#88A0B8"},
+  {name:"Cabbage White",hex:"#E8EEF0"},{name:"Mornington",hex:"#B0C8D0"},
+  // Additional contemporary shades
+  {name:"Millennial Pink",hex:"#F4C2C2"},{name:"Gen Z Yellow",hex:"#FADA5E"},
+  {name:"Millennial Grey",hex:"#BBBAB5"},{name:"Neo Mint",hex:"#7ED8C0"},
+  {name:"Peach Fuzz",hex:"#FFBE98"},{name:"Classic Blue",hex:"#0F4C81"},
+  {name:"Living Coral",hex:"#FF6B6B"},{name:"Ultra Violet",hex:"#5F4B8B"},
+  {name:"Greenery",hex:"#88B04B"},{name:"Serenity",hex:"#92A8D1"},
+  {name:"Rose Quartz",hex:"#F7CAC9"},{name:"Marsala",hex:"#964F4C"},
+  {name:"Radiant Orchid",hex:"#B163A3"},{name:"Emerald Pantone",hex:"#009473"},
+  {name:"Tangerine Tango",hex:"#DD4132"},{name:"Honeysuckle",hex:"#D94F70"},
+  {name:"Turquoise Pantone",hex:"#45B5AA"},{name:"Mimosa Pantone",hex:"#F0C05A"},
+  {name:"Blue Iris",hex:"#5A5B9F"},{name:"Chili Pepper",hex:"#9B1B30"},
+  {name:"True Red",hex:"#BF1932"},{name:"Tigerlily",hex:"#E2583E"},
+  {name:"Blue Turquoise",hex:"#53B0AE"},{name:"Sandy Brown",hex:"#EEB05B"},
+  {name:"Fuchsia Rose",hex:"#C74375"},{name:"Cerulean Pantone",hex:"#9BB7D4"},
+  {name:"Veri Peri",hex:"#6667AB"},{name:"Sand Dune",hex:"#967A46"},
+  {name:"Illuminating",hex:"#F5DF4D"},{name:"Ultimate Gray",hex:"#939597"},
+  {name:"Palace Blue",hex:"#25558C"},{name:"Frozen Dew",hex:"#D4E8EF"},
+  {name:"Sorbet",hex:"#FFA191"},{name:"Orchid Haze",hex:"#C1A3BF"},
+  {name:"Spun Sugar",hex:"#FADADD"},{name:"Lavender Fog",hex:"#C8CAE0"},
+  {name:"Storm Cloud",hex:"#6B7A8D"},{name:"Aged Plum",hex:"#604060"},
+  {name:"Cashmere Rose",hex:"#E8AEB4"},{name:"Warm Taupe",hex:"#B5A898"},
+  {name:"Cool Charcoal",hex:"#555860"},{name:"Dusty Teal",hex:"#4E8483"},
+  {name:"Aged Copper",hex:"#7C9C96"},{name:"Patina",hex:"#568B7B"},
+  {name:"Celadon Mist",hex:"#C5D8C5"},{name:"Willow Mist",hex:"#B4C8A4"},
+  {name:"Eucalyptus Mist",hex:"#A8C0B4"},{name:"Surf Spray",hex:"#A4C8D4"},
+  {name:"Sea Salt",hex:"#D0E8E4"},{name:"Coastal Fog",hex:"#C0C8C4"},
+  {name:"Baltic Blue",hex:"#3868A0"},{name:"Nordic Blue",hex:"#2858A0"},
+  {name:"Fjord Blue",hex:"#305880"},{name:"Arctic Blue",hex:"#4888C8"},
+  {name:"Glacier Blue",hex:"#88B8D8"},{name:"Ice Blue",hex:"#C0D8E8"},
+  {name:"Winter Sky",hex:"#B8D0E8"},{name:"Morning Frost",hex:"#D0E4F0"},
+  {name:"Shadow White",hex:"#E4E8E8"},{name:"Chalk Blue",hex:"#B0C0D0"},
+  {name:"Faded Teal",hex:"#5A8888"},{name:"Smoke Blue",hex:"#7898A8"},
+  {name:"Dusk",hex:"#6878A0"},{name:"Twilight",hex:"#585880"},
+  {name:"Midnight Teal",hex:"#205060"},{name:"Deep Teal",hex:"#186078"},
+  {name:"Spruce",hex:"#2E5040"},{name:"Fir",hex:"#2C4038"},
+  {name:"Cedar",hex:"#503824"},{name:"Birch",hex:"#C8B89A"},
+  {name:"Aspen",hex:"#C8C8A8"},{name:"Maple",hex:"#B87040"},
+  {name:"Oak",hex:"#9A7040"},{name:"Ash Tree",hex:"#C0B898"},
+  {name:"Beech",hex:"#B89878"},{name:"Pine",hex:"#3A5830"},
+  {name:"Larch",hex:"#A07030"},{name:"Elm",hex:"#6A7050"},
+  {name:"Rowan",hex:"#A05830"},{name:"Hawthorn",hex:"#687048"},
+  {name:"Blackthorn",hex:"#483828"},{name:"Hazel",hex:"#886040"},
+  {name:"Willow",hex:"#8A9840"},{name:"Yew",hex:"#404830"},
+  {name:"Elder",hex:"#6A6850"},{name:"Holly",hex:"#204830"},
+];
+
+// ============================================================
+// APP STATE
+// ============================================================
+let state = {
+  profiles: {},
+  currentProfileId: null,
+  tournament: null,
+  theme: 'light'
+};
+
+let renamingProfileId = null;
+
+// ============================================================
+// STORAGE
+// ============================================================
+function saveState() {
+  localStorage.setItem('chromatic_state', JSON.stringify(state));
+}
+function loadState() {
+  const raw = localStorage.getItem('chromatic_state');
+  if (raw) {
+    try {
+      const saved = JSON.parse(raw);
+      state = Object.assign(state, saved);
+    } catch(e) {}
+  }
+  if (!state.currentProfileId || !state.profiles[state.currentProfileId]) {
+    if (Object.keys(state.profiles).length === 0) {
+      createDefaultProfile();
+    } else {
+      state.currentProfileId = Object.keys(state.profiles)[0];
+    }
+  }
+}
+function createDefaultProfile() {
+  const id = 'profile_' + Date.now();
+  state.profiles[id] = { name: 'My Profile', scores: {}, history: [] };
+  state.currentProfileId = id;
+  saveState();
+}
+function getProfile() {
+  return state.profiles[state.currentProfileId];
+}
+
+// ============================================================
+// UI HELPERS
+// ============================================================
+function showScreen(name, navEl) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  else {
+    const btn = document.querySelector(`[data-screen="${name}"]`);
+    if (btn) btn.classList.add('active');
+  }
+  if (name === 'rankings') renderRankings();
+  if (name === 'bracket') renderBracket();
+  if (name === 'history') renderHistory();
+  if (name === 'home') renderHome();
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ============================================================
+// THEME
+// ============================================================
+function toggleTheme() {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.getElementById('themeToggle').textContent = state.theme === 'dark' ? '☀' : '☽';
+  saveState();
+}
+
+// ============================================================
+// PROFILES
+// ============================================================
+function openProfileModal() {
+  renderProfileModal();
+  openModal('profileModal');
+}
+function renderProfileModal() {
+  const list = document.getElementById('modalProfileList');
+  list.innerHTML = '';
+  Object.entries(state.profiles).forEach(([id, p]) => {
+    const isActive = id === state.currentProfileId;
+    const div = document.createElement('div');
+    div.className = 'profile-item' + (isActive ? ' active-profile' : '');
+    const tourCount = (p.history || []).length;
+    const topColor = getTopColor(p.scores);
+    div.innerHTML = `
+      <div class="profile-item-info" onclick="switchProfile('${id}')">
+        <span class="profile-item-name">${escHtml(p.name)}${isActive ? ' ✓' : ''}</span>
+        <span class="profile-item-stats">${tourCount} tournament${tourCount!==1?'s':''} · ${Object.keys(p.scores||{}).length} colours scored${topColor ? ' · ♥ ' + topColor : ''}</span>
+      </div>
+      <div class="profile-item-actions">
+        <button class="mini-btn" onclick="startRename('${id}')">Rename</button>
+        ${!isActive ? `<button class="mini-btn danger" onclick="deleteProfile('${id}')">Delete</button>` : ''}
+      </div>`;
+    list.appendChild(div);
+  });
+}
+function switchProfile(id) {
+  state.currentProfileId = id;
+  state.tournament = null;
+  saveState();
+  closeModal('profileModal');
+  // Refresh whichever screen is currently visible
+  const activeScreen = document.querySelector('.screen.active');
+  const screenName = activeScreen ? activeScreen.id.replace('screen-', '') : 'home';
+  showScreen(screenName);
+  toast('Switched to ' + state.profiles[id].name);
+}
+function createProfile() {
+  const name = document.getElementById('newProfileName').value.trim();
+  if (!name) { toast('Enter a profile name'); return; }
+  const id = 'profile_' + Date.now();
+  state.profiles[id] = { name, scores: {}, history: [] };
+  document.getElementById('newProfileName').value = '';
+  saveState();
+  renderProfileModal();
+  toast('Profile created!');
+}
+function startRename(id) {
+  renamingProfileId = id;
+  document.getElementById('renameInput').value = state.profiles[id].name;
+  closeModal('profileModal');
+  openModal('renameModal');
+}
+function confirmRename() {
+  const n = document.getElementById('renameInput').value.trim();
+  if (!n) { toast('Enter a name'); return; }
+  state.profiles[renamingProfileId].name = n;
+  saveState();
+  closeModal('renameModal');
+  openModal('profileModal');
+  renderProfileModal();
+  renderHome();
+  toast('Profile renamed');
+}
+function deleteProfile(id) {
+  if (Object.keys(state.profiles).length <= 1) { toast('Cannot delete last profile'); return; }
+  if (!confirm('Delete profile "' + state.profiles[id].name + '"?')) return;
+  delete state.profiles[id];
+  saveState();
+  renderProfileModal();
+  toast('Profile deleted');
+}
+function getTopColor(scores) {
+  if (!scores) return null;
+  const entries = Object.entries(scores);
+  if (!entries.length) return null;
+  entries.sort((a,b) => b[1]-a[1]);
+  const top = COLORS.find(c => c.name === entries[0][0]);
+  return top ? top.name : null;
+}
+function escHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ============================================================
+// HOME RENDER
+// ============================================================
+function renderHome() {
+  const profile = getProfile();
+  // Hero strip
+  const strip = document.getElementById('heroStrip');
+  const sample = shuffleArray([...COLORS]).slice(0, 12);
+  strip.innerHTML = sample.map(c => `<div style="background:${c.hex}"></div>`).join('');
+  // Profile display
+  const pd = document.getElementById('profileDisplay');
+  const tourCount = (profile.history||[]).length;
+  const colorCount = Object.keys(profile.scores||{}).length;
+  pd.innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+      <div style="width:48px;height:48px;border-radius:var(--radius);background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:1.4rem;border:1px solid var(--border)">👤</div>
+      <div>
+        <div style="font-family:var(--font-display);font-size:1.1rem;">${escHtml(profile.name)}</div>
+        <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--warm-gray);margin-top:2px;">${tourCount} tournament${tourCount!==1?'s':''} · ${colorCount} colours scored</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+      ${getTopColors(profile.scores, 3).map(c => `
+        <div style="text-align:center;">
+          <div style="background:${c.hex};height:36px;border-radius:var(--radius);margin-bottom:4px;box-shadow:var(--shadow)"></div>
+          <div style="font-size:0.65rem;color:var(--warm-gray);font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(c.name)}</div>
+        </div>`).join('')}
+    </div>`;
+  // Continue button
+  const contBtn = document.getElementById('continueTournamentBtn');
+  if (state.tournament && !state.tournament.finished) {
+    contBtn.style.display = 'flex';
+  } else {
+    contBtn.style.display = 'none';
+  }
+}
+function getTopColors(scores, n) {
+  const entries = Object.entries(scores||{}).sort((a,b)=>b[1]-a[1]).slice(0,n);
+  return entries.map(([name]) => COLORS.find(c=>c.name===name)||{name,hex:'#ccc'});
+}
+
+// ============================================================
+// TOURNAMENT ENGINE
+// ============================================================
+function shuffleArray(arr) {
+  for (let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+function selectTournamentColors() {
+  const profile = getProfile();
+  const scores = profile.scores || {};
+  const scored = Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const topNames = scored.slice(0, 12).map(([n])=>n);
+  const topColors = topNames.map(n=>COLORS.find(c=>c.name===n)).filter(Boolean);
+  const remaining = shuffleArray(COLORS.filter(c=>!topNames.includes(c.name)));
+  const combined = [...topColors, ...remaining].slice(0, 32);
+  return shuffleArray(combined).slice(0, 32);
+}
+function buildBracket(colors) {
+  // 32 colors → 5 rounds → 31 matches
+  const rounds = [];
+  // Round 1: 16 matches
+  const r1 = [];
+  for (let i=0;i<32;i+=2) r1.push({a:colors[i],b:colors[i+1],winner:null,matchIdx:i/2});
+  rounds.push(r1);
+  // Rounds 2-5: TBD
+  for (let r=1;r<5;r++) {
+    const prev = rounds[r-1];
+    const matches = [];
+    for (let i=0;i<prev.length;i+=2) matches.push({a:null,b:null,winner:null,matchIdx:i/2});
+    rounds.push(matches);
+  }
+  return rounds;
+}
+function startTournament() {
+  const colors = selectTournamentColors();
+  state.tournament = {
+    colors,
+    rounds: buildBracket(colors),
+    currentRound: 0,
+    currentMatch: 0,
+    results: [], // {name, hex, round, points}
+    finished: false,
+    startedAt: Date.now()
+  };
+  saveState();
+  showScreen('tournament');
+  showMatch();
+}
+function continueTournament() {
+  if (!state.tournament || state.tournament.finished) return;
+  showScreen('tournament');
+  showMatch();
+}
+function getRoundName(r) {
+  const names = ['Round of 32','Round of 16','Quarter-finals','Semi-finals','Final'];
+  return names[r] || 'Round '+(r+1);
+}
+function showMatch() {
+  const t = state.tournament;
+  if (!t) return;
+  const round = t.rounds[t.currentRound];
+  const match = round[t.currentMatch];
+
+  // Fill TBD slots from previous round results
+  if (match.a === null || match.b === null) {
+    const prevRound = t.rounds[t.currentRound - 1];
+    const pairIdx = t.currentMatch * 2;
+    if (prevRound[pairIdx]) match.a = prevRound[pairIdx].winner;
+    if (prevRound[pairIdx+1]) match.b = prevRound[pairIdx+1].winner;
+    if (!match.a || !match.b) { advanceMatch(); return; }
+  }
+
+  document.getElementById('roundLabel').textContent = getRoundName(t.currentRound);
+  document.getElementById('tournamentTitle').textContent = match.a.name + ' vs ' + match.b.name;
+  const totalMatches = 16+8+4+2+1;
+  let done = 0;
+  for (let r=0;r<t.currentRound;r++) done += t.rounds[r].length;
+  done += t.currentMatch;
+  document.getElementById('matchCounter').textContent = `Match ${done+1} of ${totalMatches}`;
+  document.getElementById('progressFill').style.width = ((done/totalMatches)*100)+'%';
+
+  document.getElementById('swatchA').style.background = match.a.hex;
+  document.getElementById('nameA').textContent = match.a.name;
+  document.getElementById('hexA').textContent = match.a.hex.toUpperCase();
+  document.getElementById('swatchB').style.background = match.b.hex;
+  document.getElementById('nameB').textContent = match.b.name;
+  document.getElementById('hexB').textContent = match.b.hex.toUpperCase();
+
+  document.getElementById('colorA').classList.remove('selected');
+  document.getElementById('colorB').classList.remove('selected');
+}
+function selectColor(side) {
+  const t = state.tournament;
+  const round = t.rounds[t.currentRound];
+  const match = round[t.currentMatch];
+  const winner = side === 'A' ? match.a : match.b;
+  const loser = side === 'A' ? match.b : match.a;
+
+  document.getElementById('color'+side).classList.add('selected');
+
+  match.winner = winner;
+  // Record loser's points (round+1 = points for being eliminated here)
+  const loserPoints = t.currentRound + 1;
+  t.results.push({name:loser.name, hex:loser.hex, round:t.currentRound, points:loserPoints});
+  awardPoints(loser.name, loserPoints);
+
+  setTimeout(() => {
+    advanceMatch();
+  }, 320);
+}
+function awardPoints(name, points) {
+  const profile = getProfile();
+  if (!profile.scores) profile.scores = {};
+  profile.scores[name] = (profile.scores[name]||0) + points;
+  saveState();
+}
+function advanceMatch() {
+  const t = state.tournament;
+  t.currentMatch++;
+  const round = t.rounds[t.currentRound];
+  if (t.currentMatch >= round.length) {
+    t.currentRound++;
+    t.currentMatch = 0;
+    if (t.currentRound >= t.rounds.length) {
+      // Should have finished at final match
+      const lastRound = t.rounds[4];
+      finishTournament(lastRound[0].winner);
+      return;
+    }
+    // Check if final round done
+    const newRound = t.rounds[t.currentRound];
+    if (newRound.length === 1 && t.currentRound === 4) {
+      // Fill final match
+      const prevRound = t.rounds[3];
+      newRound[0].a = prevRound[0].winner;
+      newRound[0].b = prevRound[1].winner;
+    }
+  }
+  // Check if we just finished the final
+  if (t.currentRound === 4) {
+    const finalMatch = t.rounds[4][0];
+    if (finalMatch.a && finalMatch.b) {
+      showMatch();
+    } else {
+      // auto-advance with populated bracket
+      showMatch();
+    }
+  } else {
+    showMatch();
+  }
+}
+function finishTournament(winner) {
+  if (!winner) {
+    // Determine winner from last round
+    const finalRound = state.tournament.rounds[4];
+    winner = finalRound[0] ? finalRound[0].winner : null;
+  }
+  if (!winner) return;
+  const t = state.tournament;
+  // Finalist (runner-up) points
+  const finalist = t.results.find(r=>r.round===3 && (r.name!==winner.name));
+  // Actually give finalist and winner extra points
+  t.results.push({name:winner.name, hex:winner.hex, round:5, points:6});
+  awardPoints(winner.name, 6);
+  // Runner-up: find the loser of the final — they got loserPoints=5 already added
+  // Find who lost in round 4 (final round index = 4)
+  const finalLoser = t.results.find(r => r.round === 4);
+  if (finalLoser) {
+    awardPoints(finalLoser.name, 0); // already got 5 pts when eliminated
+  }
+
+  t.finished = true;
+  t.winner = winner;
+  t.finishedAt = Date.now();
+
+  // Save to history
+  const profile = getProfile();
+  if (!profile.history) profile.history = [];
+  profile.history.unshift({
+    winner: {name:winner.name, hex:winner.hex},
+    results: [...t.results],
+    date: new Date().toISOString()
+  });
+  if (profile.history.length > 20) profile.history = profile.history.slice(0,20);
+  saveState();
+
+  showWinner(winner, t.results);
+  launchConfetti();
+}
+function showWinner(winner, results) {
+  document.getElementById('winnerSwatch').style.background = winner.hex;
+  document.getElementById('winnerName').textContent = winner.name;
+  document.getElementById('winnerHex').textContent = winner.hex.toUpperCase();
+
+  // Results grid: sort by points desc
+  const sorted = [...results].sort((a,b)=>b.points-a.points);
+  const grid = document.getElementById('resultsGrid');
+  grid.innerHTML = sorted.slice(0,16).map(r => {
+    const rankLabel = r.points>=6?'🏆 Winner':r.points>=5?'🥈 Runner-up':r.points>=4?'Top 4':r.points>=3?'Top 8':r.points>=2?'Top 16':'R1';
+    return `<div class="result-swatch-item">
+      <div class="result-swatch" style="background:${r.hex}">
+        <span class="result-rank">${rankLabel}</span>
+      </div>
+      <div class="result-swatch-name">${escHtml(r.name)}</div>
+    </div>`;
+  }).join('');
+
+  showScreen('winner');
+  document.querySelector('[data-screen="tournament"]').classList.add('active');
+}
+
+// ============================================================
+// RANKINGS RENDER
+// ============================================================
+function renderRankings() {
+  const profile = getProfile();
+  const scores = profile.scores || {};
+  const list = document.getElementById('rankingsList');
+  document.getElementById('rankingsSubtitle').textContent = `${Object.keys(scores).length} colours scored · ${(profile.history||[]).length} tournaments played`;
+
+  if (!Object.keys(scores).length) {
+    list.innerHTML = '<div class="empty-state"><div class="big-icon">🎨</div><p>Play a tournament to<br>start building your rankings.</p></div>';
+    return;
+  }
+  const sorted = Object.entries(scores).sort((a,b)=>b[1]-a[1]).slice(0,50);
+  const maxScore = sorted[0]?.[1] || 1;
+  list.innerHTML = sorted.map(([name,pts],i) => {
+    const color = COLORS.find(c=>c.name===name)||{hex:'#ccc'};
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}`;
+    return `<div class="ranking-item">
+      <div class="ranking-pos ${i<3?'medal-'+(i+1):''}">${medal}</div>
+      <div class="ranking-swatch" style="background:${color.hex}"></div>
+      <div class="ranking-info">
+        <div class="ranking-name">${escHtml(name)}</div>
+        <div class="ranking-sub">${color.hex.toUpperCase()}
+          <div class="score-bar-wrap"><div class="score-bar" style="width:${(pts/maxScore*100).toFixed(1)}%"></div></div>
+        </div>
+      </div>
+      <div class="ranking-score">${pts}</div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// BRACKET RENDER
+// ============================================================
+function renderBracket() {
+  const t = state.tournament;
+  const container = document.getElementById('bracketContainer');
+  if (!t) {
+    container.innerHTML = '<div class="empty-state"><div class="big-icon">◫</div><p>Start a tournament to<br>see the bracket.</p></div>';
+    return;
+  }
+  const roundNames = ['R32','R16','QF','SF','Final'];
+  let html = '<div class="bracket-rounds">';
+  t.rounds.forEach((round, ri) => {
+    const slots = 32 / Math.pow(2, ri);
+    const spacing = Math.pow(2, ri);
+    html += `<div class="bracket-round">
+      <div class="bracket-round-label">${roundNames[ri]||'R'+(ri+1)}</div>
+      <div class="bracket-matches" style="gap:${spacing*4}px;">`;
+    round.forEach(match => {
+      const aClass = match.winner && match.a && match.winner.name===match.a.name ? 'winner' : (match.winner && match.a ? 'eliminated' : '');
+      const bClass = match.winner && match.b && match.winner.name===match.b.name ? 'winner' : (match.winner && match.b ? 'eliminated' : '');
+      html += `<div class="bracket-match">
+        ${match.a?`<div class="bracket-entry ${aClass}"><div class="bracket-dot" style="background:${match.a.hex}"></div><span class="bracket-entry-name">${escHtml(match.a.name)}</span></div>`:'<div class="bracket-entry"><div class="bracket-dot" style="background:#eee"></div><span class="bracket-entry-name" style="color:var(--border)">TBD</span></div>'}
+        ${match.b?`<div class="bracket-entry ${bClass}"><div class="bracket-dot" style="background:${match.b.hex}"></div><span class="bracket-entry-name">${escHtml(match.b.name)}</span></div>`:'<div class="bracket-entry"><div class="bracket-dot" style="background:#eee"></div><span class="bracket-entry-name" style="color:var(--border)">TBD</span></div>'}
+      </div>`;
+    });
+    html += '</div></div>';
+  });
+  if (t.winner) {
+    html += `<div class="bracket-round">
+      <div class="bracket-round-label">🏆</div>
+      <div class="bracket-matches">
+        <div class="bracket-match">
+          <div class="bracket-entry winner"><div class="bracket-dot" style="background:${t.winner.hex}"></div><span class="bracket-entry-name">${escHtml(t.winner.name)}</span></div>
+        </div>
+      </div>
+    </div>`;
+  }
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+// ============================================================
+// HISTORY RENDER
+// ============================================================
+function renderHistory() {
+  const profile = getProfile();
+  const history = profile.history || [];
+  document.getElementById('historySubtitle').textContent = `${history.length} tournament${history.length!==1?'s':''} played`;
+  const list = document.getElementById('historyList');
+  if (!history.length) {
+    list.innerHTML = '<div class="empty-state"><div class="big-icon">◷</div><p>No tournaments yet.<br>Play to build your history.</p></div>';
+    return;
+  }
+  list.innerHTML = history.map((h,i) => {
+    const date = new Date(h.date);
+    const dateStr = date.toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'});
+    const topColors = [...h.results].sort((a,b)=>b.points-a.points).slice(0,8);
+    return `<div class="history-item">
+      <div class="history-header">
+        <span style="font-family:var(--font-display);font-size:0.9rem;">Tournament #${history.length-i}</span>
+        <span class="history-date">${dateStr}</span>
+      </div>
+      <div class="history-winner-info">
+        <div class="history-swatch" style="background:${h.winner.hex}"></div>
+        <div>
+          <div class="history-winner-name">${escHtml(h.winner.name)}</div>
+          <div class="history-winner-hex">${h.winner.hex.toUpperCase()} · Winner</div>
+        </div>
+      </div>
+      <div class="history-strip">
+        ${topColors.map(c=>`<div style="background:${c.hex}" title="${c.name}"></div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// CONFETTI
+// ============================================================
+function launchConfetti() {
+  const colors = ['#c8a96e','#c05050','#5080c0','#50a860','#9060c0','#e08030'];
+  for (let i=0;i<40;i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left:${Math.random()*100}vw;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      width:${6+Math.random()*8}px;
+      height:${6+Math.random()*8}px;
+      animation-duration:${1.5+Math.random()*2}s;
+      animation-delay:${Math.random()*0.5}s;
+      opacity:${0.7+Math.random()*0.3};
+    `;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 3500);
+  }
+}
+
+// ============================================================
+// RESET
+// ============================================================
+function resetRankings() {
+  if (!confirm('Reset all colour rankings for this profile? Tournament history will be kept.')) return;
+  const profile = getProfile();
+  profile.scores = {};
+  saveState();
+  renderRankings();
+  toast('Rankings reset');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadState();
+document.documentElement.setAttribute('data-theme', state.theme||'light');
+document.getElementById('themeToggle').textContent = state.theme==='dark'?'☀':'☽';
+document.getElementById('profileBtn').onclick = openProfileModal;
+document.getElementById('themeToggle').onclick = toggleTheme;
+document.getElementById('startTournamentBtn').onclick = startTournament;
+document.getElementById('continueTournamentBtn').onclick = continueTournament;
+document.getElementById('newTournamentBtn').onclick = startTournament;
+document.getElementById('viewRankingsBtn').onclick = () => showScreen('rankings');
+document.getElementById('resetRankingsBtn').onclick = resetRankings;
+
+// Close modals on backdrop click
+document.querySelectorAll('.modal-backdrop').forEach(b => {
+  b.addEventListener('click', e => { if (e.target===b) b.classList.remove('open'); });
+});
+
+renderHome();
+</script>
+</body>
+</html>
