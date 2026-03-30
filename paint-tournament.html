@@ -486,6 +486,18 @@
   .empty-state .big-icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.5; }
   .empty-state p { font-size: 0.9rem; line-height: 1.6; }
 
+  /* HIDDEN NAME — revealed on hold */
+  .color-info-reveal {
+    filter: blur(6px);
+    opacity: 0;
+    transition: filter 0.25s, opacity 0.25s;
+    user-select: none;
+  }
+  .color-info-reveal.revealed {
+    filter: blur(0);
+    opacity: 1;
+  }
+
   /* SELECTION ANIMATION */
   @keyframes choiceFlash {
     0% { transform: scale(1); }
@@ -493,6 +505,25 @@
     100% { transform: scale(1); }
   }
   .color-choice.selected { animation: choiceFlash 0.3s ease; border-color: var(--accent); }
+
+  /* EXTRA BACKGROUND TONES */
+  [data-bg="warm"] { --paper: #f0e8dc; --cream: #e8ddd0; }
+  [data-bg="cool"] { --paper: #e8edf2; --cream: #dde4ec; }
+  [data-bg="sage"] { --paper: #e8ede6; --cream: #dde5da; }
+  [data-theme="dark"][data-bg="warm"] { --paper: #201a14; --cream: #2a2218; }
+  [data-theme="dark"][data-bg="cool"] { --paper: #141820; --cream: #1a2028; }
+  [data-theme="dark"][data-bg="sage"] { --paper: #141a14; --cream: #1a221a; }
+
+  .bg-picker {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .bg-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid transparent; cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .bg-dot:hover { transform: scale(1.2); }
+  .bg-dot.active { border-color: var(--ink); }
 
   /* CONFETTI */
   .confetti-piece {
@@ -539,6 +570,7 @@
 <header class="app-header">
   <div class="app-logo">Chrom<span>atic</span></div>
   <div class="header-actions">
+    <button class="icon-btn" id="bgCycleBtn" onclick="cycleBg()" title="Change background">◑</button>
     <button class="icon-btn" id="themeToggle" title="Toggle theme">☽</button>
     <button class="icon-btn" id="profileBtn" title="Profiles">👤</button>
   </div>
@@ -602,7 +634,7 @@
       <div class="color-swatch" id="swatchA">
         <span class="choose-badge">Choose</span>
       </div>
-      <div class="color-info">
+      <div class="color-info color-info-reveal" id="infoA">
         <div>
           <div class="color-name" id="nameA"></div>
           <div class="color-hex" id="hexA"></div>
@@ -614,7 +646,7 @@
       <div class="color-swatch" id="swatchB">
         <span class="choose-badge">Choose</span>
       </div>
-      <div class="color-info">
+      <div class="color-info color-info-reveal" id="infoB">
         <div>
           <div class="color-name" id="nameB"></div>
           <div class="color-hex" id="hexB"></div>
@@ -622,7 +654,10 @@
       </div>
     </div>
   </div>
-  <p class="tap-hint">Tap the colour you prefer</p>
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 20px 4px;">
+    <p class="tap-hint" style="padding:0">Tap to choose · hold to reveal name</p>
+    <button class="icon-btn" id="undoBtn" onclick="undoLastPick()" style="display:none;font-size:0.75rem;padding:6px 10px;">↩ Undo</button>
+  </div>
 </div>
 
 <div id="screen-winner" class="screen">
@@ -1307,25 +1342,47 @@ function showMatch() {
 
   document.getElementById('colorA').classList.remove('selected');
   document.getElementById('colorB').classList.remove('selected');
+  document.getElementById('infoA').classList.remove('revealed');
+  document.getElementById('infoB').classList.remove('revealed');
+
+  // Show undo button only if there's history to undo
+  const undoBtn = document.getElementById('undoBtn');
+  undoBtn.style.display = (t.undoStack && t.undoStack.length > 0) ? 'inline-flex' : 'none';
+
+  setupHoldToReveal();
 }
 function selectColor(side) {
   const t = state.tournament;
   const round = t.rounds[t.currentRound];
   const match = round[t.currentMatch];
+  if (match.winner) return; // already chosen, waiting for timeout
   const winner = side === 'A' ? match.a : match.b;
-  const loser = side === 'A' ? match.b : match.a;
+  const loser  = side === 'A' ? match.b : match.a;
 
+  // Visual feedback
   document.getElementById('color'+side).classList.add('selected');
 
+  // Reveal BOTH names immediately after click
+  document.getElementById('infoA').classList.add('revealed');
+  document.getElementById('infoB').classList.add('revealed');
+
+  // Push undo snapshot BEFORE committing
+  if (!t.undoStack) t.undoStack = [];
+  t.undoStack.push({
+    round: t.currentRound,
+    match: t.currentMatch,
+    resultsLength: t.results.length,
+    loserName: loser.name,
+    loserPoints: t.currentRound + 1,
+  });
+
   match.winner = winner;
-  // Record loser's points (round+1 = points for being eliminated here)
   const loserPoints = t.currentRound + 1;
   t.results.push({name:loser.name, hex:loser.hex, round:t.currentRound, points:loserPoints});
   awardPoints(loser.name, loserPoints);
 
-  setTimeout(() => {
-    advanceMatch();
-  }, 320);
+  // Auto-advance after 1s so user can read the names
+  setTimeout(() => advanceMatch(), 1000);
 }
 function awardPoints(name, points) {
   const profile = getProfile();
@@ -1560,8 +1617,88 @@ function launchConfetti() {
 }
 
 // ============================================================
-// RESET
+// UNDO
 // ============================================================
+function undoLastPick() {
+  const t = state.tournament;
+  if (!t || !t.undoStack || !t.undoStack.length) return;
+  const snap = t.undoStack.pop();
+
+  // Restore round/match position
+  t.currentRound = snap.round;
+  t.currentMatch = snap.match;
+
+  // Clear the winner on that match
+  t.rounds[snap.round][snap.match].winner = null;
+
+  // Remove the result entry
+  t.results = t.results.slice(0, snap.resultsLength);
+
+  // Deduct the points that were awarded
+  const profile = getProfile();
+  if (profile.scores && profile.scores[snap.loserName]) {
+    profile.scores[snap.loserName] -= snap.loserPoints;
+    if (profile.scores[snap.loserName] <= 0) delete profile.scores[snap.loserName];
+  }
+  saveState();
+  showMatch();
+  toast('Pick undone');
+}
+
+// ============================================================
+// HOLD TO REVEAL NAMES
+// ============================================================
+let holdTimers = {A: null, B: null};
+
+function setupHoldToReveal() {
+  ['A','B'].forEach(side => {
+    const card = document.getElementById('color'+side);
+    clearTimeout(holdTimers[side]);
+
+    const startReveal = (e) => {
+      holdTimers[side] = setTimeout(() => {
+        document.getElementById('info'+side).classList.add('revealed');
+      }, 320);
+    };
+    const cancelReveal = () => clearTimeout(holdTimers[side]);
+
+    // Clean up previous listeners via named functions stored on element
+    if (card._startReveal) {
+      card.removeEventListener('mousedown', card._startReveal);
+      card.removeEventListener('touchstart', card._startReveal);
+      card.removeEventListener('mouseup', card._cancelReveal);
+      card.removeEventListener('mouseleave', card._cancelReveal);
+      card.removeEventListener('touchend', card._cancelReveal);
+    }
+    card._startReveal = startReveal;
+    card._cancelReveal = cancelReveal;
+
+    card.addEventListener('mousedown', startReveal);
+    card.addEventListener('touchstart', startReveal, {passive:true});
+    card.addEventListener('mouseup', cancelReveal);
+    card.addEventListener('mouseleave', cancelReveal);
+    card.addEventListener('touchend', cancelReveal);
+  });
+}
+
+// ============================================================
+// BACKGROUND COLOR CYCLE
+// ============================================================
+const BG_CYCLE = ['default','warm','cool','sage'];
+const BG_LABELS = {default:'Paper',warm:'Amber',cool:'Cool',sage:'Sage'};
+function cycleBg() {
+  const cur = state.bg || 'default';
+  const next = BG_CYCLE[(BG_CYCLE.indexOf(cur) + 1) % BG_CYCLE.length];
+  document.documentElement.setAttribute('data-bg', next);
+  state.bg = next;
+  saveState();
+  toast('Background: ' + BG_LABELS[next]);
+}
+function setBg(bg) {
+  document.documentElement.setAttribute('data-bg', bg);
+  state.bg = bg;
+  saveState();
+}
 function resetRankings() {
   if (!confirm('Reset all colour rankings for this profile? Tournament history will be kept.')) return;
   const profile = getProfile();
@@ -1577,6 +1714,8 @@ function resetRankings() {
 loadState();
 document.documentElement.setAttribute('data-theme', state.theme||'light');
 document.getElementById('themeToggle').textContent = state.theme==='dark'?'☀':'☽';
+// Restore background
+if (state.bg) document.documentElement.setAttribute('data-bg', state.bg);
 document.getElementById('profileBtn').onclick = openProfileModal;
 document.getElementById('themeToggle').onclick = toggleTheme;
 document.getElementById('startTournamentBtn').onclick = startTournament;
