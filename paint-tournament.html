@@ -1349,7 +1349,6 @@ function showMatch() {
   const undoBtn = document.getElementById('undoBtn');
   undoBtn.style.display = (t.undoStack && t.undoStack.length > 0) ? 'inline-flex' : 'none';
 
-  setupHoldToReveal();
 }
 function selectColor(side) {
   const t = state.tournament;
@@ -1645,41 +1644,6 @@ function undoLastPick() {
   toast('Pick undone');
 }
 
-// ============================================================
-// HOLD TO REVEAL NAMES
-// ============================================================
-let holdTimers = {A: null, B: null};
-
-function setupHoldToReveal() {
-  ['A','B'].forEach(side => {
-    const card = document.getElementById('color'+side);
-    clearTimeout(holdTimers[side]);
-
-    const startReveal = (e) => {
-      holdTimers[side] = setTimeout(() => {
-        document.getElementById('info'+side).classList.add('revealed');
-      }, 320);
-    };
-    const cancelReveal = () => clearTimeout(holdTimers[side]);
-
-    // Clean up previous listeners via named functions stored on element
-    if (card._startReveal) {
-      card.removeEventListener('mousedown', card._startReveal);
-      card.removeEventListener('touchstart', card._startReveal);
-      card.removeEventListener('mouseup', card._cancelReveal);
-      card.removeEventListener('mouseleave', card._cancelReveal);
-      card.removeEventListener('touchend', card._cancelReveal);
-    }
-    card._startReveal = startReveal;
-    card._cancelReveal = cancelReveal;
-
-    card.addEventListener('mousedown', startReveal);
-    card.addEventListener('touchstart', startReveal, {passive:true});
-    card.addEventListener('mouseup', cancelReveal);
-    card.addEventListener('mouseleave', cancelReveal);
-    card.addEventListener('touchend', cancelReveal);
-  });
-}
 
 // ============================================================
 // BACKGROUND COLOR CYCLE
